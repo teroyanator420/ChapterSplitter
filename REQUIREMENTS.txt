@@ -1,0 +1,73 @@
+========================================================================
+CHAPTER SPLITTER v1.0 — SYSTEM REQUIREMENTS & SETUP GUIDE
+========================================================================
+
+1. END-USER SETUP (PORTABLE RELEASE BUNDLE)
+------------------------------------------------------------------------
+No external software installation or PATH setup is required.
+
+The official release archive (`ChapterSplitter-v1.0-win64-full.zip`)
+is completely self-contained and includes:
+  - Bundled Java 17+ Runtime Environment (`runtime/`)
+  - Bundled `ffmpeg.exe` and `ffprobe.exe` binaries (`bin/`)
+  - Standalone Windows launcher (`ChapterSplitter.exe`)
+
+To run:
+  1. Extract the `.zip` archive to any folder.
+  2. Double-click `ChapterSplitter.exe`.
+
+
+2. MINIMUM HARDWARE & OS REQUIREMENTS
+------------------------------------------------------------------------
+- Operating System : Windows 10/11 (64-bit)
+- Processor        : Dual-Core CPU or higher (Multi-Core recommended)
+- Memory (RAM)     : 2 GB minimum (4 GB+ recommended)
+- Disk Space       : ~250 MB for extracted bundle + space for audio exports
+
+
+3. RUNNING FROM SOURCE OR STANDALONE JAR (OPTIONAL)
+------------------------------------------------------------------------
+If you run `ChapterSplitter.java` or `ChapterSplitter.jar` directly outside
+of the bundled release folder (e.g., on macOS, Linux, or a custom setup),
+the following tools must be installed and available on your system PATH:
+
+[A] Java Development Kit (JDK) or Java Runtime Environment (JRE)
+    - Required Version : Java 17 or higher
+    - Verification     : java -version
+    - Download         : https://adoptium.net/
+
+[B] FFmpeg & FFprobe Multimedia Tools
+    - Required Version : FFmpeg 4.4+
+    - Verification     : ffmpeg -version && ffprobe -version
+    - Windows (Winget) : winget install Gyan.FFmpeg
+    - macOS (Homebrew) : brew install ffmpeg
+    - Linux (APT/DNF)  : sudo apt install ffmpeg  |  sudo dnf install ffmpeg
+
+
+4. BUILDING & PACKAGING FROM SOURCE (DEVELOPERS)
+------------------------------------------------------------------------
+[A] Compile & Create Runnable JAR:
+    mkdir dist
+    javac -d dist ChapterSplitter.java
+    jar cfe dist\ChapterSplitter.jar ChapterSplitter -C dist .
+    del dist\*.class
+
+[B] Package Standalone Windows App (jpackage):
+    jpackage --input dist ^
+             --name ChapterSplitter ^
+             --main-jar ChapterSplitter.jar ^
+             --main-class ChapterSplitter ^
+             --app-version 1.0 ^
+             --type app-image ^
+             --dest release
+
+[C] Bundle FFmpeg Binaries & Documentation:
+    mkdir release\ChapterSplitter\bin
+    for %i in (ffmpeg.exe ffprobe.exe) do copy "%~$PATH:i" release\ChapterSplitter\bin\
+    copy LICENSE release\ChapterSplitter\
+    copy README.md release\ChapterSplitter\
+    copy REQUIREMENTS.txt release\ChapterSplitter\
+
+[D] Create Distribution Zip Archive (PowerShell):
+    Compress-Archive -Path release\ChapterSplitter -DestinationPath release\ChapterSplitter-v1.0-win64-full.zip -Force
+========================================================================

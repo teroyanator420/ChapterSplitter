@@ -1,0 +1,11 @@
+jre/
+bin/
+dist/
+release/
+BookLibConnect/
+*.zip
+*.exe
+*.dll
+*.jar
+*.class
+ChapterSplitter.ini
