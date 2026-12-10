@@ -1,0 +1,642 @@
+<!DOCTYPE html>
+<html lang="en" class="scroll-smooth">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>ChapterSplitter v1.0 — Multi-Threaded Audiobook Chapter Splitter</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet" />
+  <style>
+    /* =========================================================================
+       CALM SLATE THEME TOKENS (Inspired by ChapterSplitter, easy on the eyes)
+       ========================================================================= */
+    :root {
+      --bg-page: #141820;
+      --bg-card: #1e2430;
+      --bg-card-subtle: #191f2a;
+      --border-subtle: #2d3648;
+      --text-heading: #f1f5f9;
+      --text-body: #cbd5e1;
+      --text-muted: #94a3b8;
+      --accent: #00b4d8;
+      --accent-hover: #0096b4;
+      --accent-text: #09131a;
+      --badge-bg: rgba(0, 180, 216, 0.12);
+      --badge-border: rgba(0, 180, 216, 0.32);
+    }
+
+    body.light-mode {
+      --bg-page: #f1f5f9;
+      --bg-card: #ffffff;
+      --bg-card-subtle: #f8fafc;
+      --border-subtle: #cbd5e1;
+      --text-heading: #0f172a;
+      --text-body: #1e293b;
+      --text-muted: #475569;
+      --accent: #0284c7;
+      --accent-hover: #0369a1;
+      --accent-text: #ffffff;
+      --badge-bg: rgba(2, 132, 199, 0.1);
+      --badge-border: rgba(2, 132, 199, 0.3);
+    }
+
+    body {
+      background-color: var(--bg-page);
+      color: var(--text-body);
+      font-family: "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+      line-height: 1.65;
+      transition: background-color 0.2s ease, color 0.2s ease;
+    }
+
+    .font-mono-code {
+      font-family: "JetBrains Mono", Consolas, "Courier New", monospace;
+    }
+
+    .surface-card {
+      background-color: var(--bg-card);
+      border: 1px solid var(--border-subtle);
+      border-radius: 0.75rem;
+      transition: background-color 0.2s ease, border-color 0.2s ease, transform 0.15s ease;
+    }
+
+    .surface-card-hover:hover {
+      border-color: var(--accent);
+    }
+
+    .btn-primary {
+      background-color: var(--accent);
+      color: var(--accent-text);
+      font-weight: 600;
+      border-radius: 0.5rem;
+      transition: background-color 0.15s ease, transform 0.1s ease;
+    }
+
+    .btn-primary:hover {
+      background-color: var(--accent-hover);
+    }
+
+    .btn-secondary {
+      background-color: var(--bg-card);
+      color: var(--text-heading);
+      border: 1px solid var(--border-subtle);
+      font-weight: 500;
+      border-radius: 0.5rem;
+      transition: border-color 0.15s ease, background-color 0.15s ease;
+    }
+
+    .btn-secondary:hover {
+      border-color: var(--accent);
+      background-color: var(--bg-card-subtle);
+    }
+
+    .pill-badge {
+      background-color: var(--badge-bg);
+      border: 1px solid var(--badge-border);
+      color: var(--accent);
+      border-radius: 9999px;
+    }
+
+    code.inline-code {
+      font-family: "JetBrains Mono", Consolas, monospace;
+      font-size: 0.85em;
+      padding: 0.15rem 0.4rem;
+      border-radius: 0.35rem;
+      background-color: var(--bg-card-subtle);
+      border: 1px solid var(--border-subtle);
+      color: var(--text-heading);
+    }
+  </style>
+</head>
+<body class="antialiased selection:bg-cyan-500/30">
+
+  <!-- =========================================================================
+       1. TOP NAVIGATION BAR
+       ========================================================================= -->
+  <nav class="sticky top-0 z-40 backdrop-blur-md border-b"
+       style="background-color: color-mix(in srgb, var(--bg-page) 88%, transparent); border-color: var(--border-subtle);">
+    <div class="max-w-5xl mx-auto px-4 sm:px-6 h-16 flex items-center justify-between gap-4">
+      <!-- Brand + Version Pill -->
+      <div class="flex items-center gap-3">
+        <a href="#" class="text-lg font-bold tracking-tight" style="color: var(--text-heading);">
+          ChapterSplitter
+        </a>
+        <span class="pill-badge font-mono-code text-xs font-medium px-2.5 py-0.5">
+          v1.0 • GPLv3
+        </span>
+      </div>
+
+      <!-- Section Anchors + Theme Toggle -->
+      <div class="flex items-center gap-2 sm:gap-5">
+        <div class="hidden md:flex items-center gap-5 text-sm font-medium" style="color: var(--text-muted);">
+          <a href="#features" class="hover:underline" style="color: var(--text-body);">Features</a>
+          <a href="#ecosystem" class="hover:underline" style="color: var(--text-body);">Ecosystem</a>
+          <a href="#files" class="hover:underline" style="color: var(--text-body);">Files</a>
+          <a href="#about" class="hover:underline" style="color: var(--text-body);">About</a>
+        </div>
+
+        <button type="button" id="themeToggleBtn" onclick="toggleTheme()"
+                class="btn-secondary px-3 py-1.5 text-xs sm:text-sm flex items-center gap-1.5 cursor-pointer"
+                aria-label="Toggle color theme">
+          <span id="themeIcon" aria-hidden="true">☀️</span>
+          <span id="themeLabel">Light Mode</span>
+        </button>
+      </div>
+    </div>
+  </nav>
+
+  <main class="max-w-5xl mx-auto px-4 sm:px-6 py-12 sm:py-16 space-y-20">
+
+    <!-- =========================================================================
+         2. HEADER / HERO SECTION (Separated cleanly from the screenshot)
+         ========================================================================= -->
+    <header class="text-center max-w-3xl mx-auto space-y-6">
+      <div class="inline-flex items-center gap-2 pill-badge px-3.5 py-1 text-xs font-mono-code">
+        <span>Windows 64-Bit</span>
+        <span>•</span>
+        <span>Bundled JRE + FFmpeg</span>
+        <span>•</span>
+        <span>Zero Setup</span>
+      </div>
+
+      <h1 class="text-4xl sm:text-5xl font-bold tracking-tight" style="color: var(--text-heading);">
+        ChapterSplitter
+      </h1>
+
+      <p class="text-lg sm:text-xl leading-relaxed" style="color: var(--text-body);">
+        Multi-threaded audiobook chapter extraction, format conversion, and artwork archiving—packaged as a zero-setup Windows utility.
+      </p>
+
+      <!-- Primary Release CTA + Direct Repository File Links -->
+      <div class="pt-2 flex flex-col sm:flex-row items-center justify-center gap-3">
+        <a href="https://github.com/TroyRinier/ChapterSplitter/releases/latest/download/ChapterSplitter.zip"
+           class="btn-primary w-full sm:w-auto px-6 py-3 text-sm sm:text-base inline-flex items-center justify-center gap-2 shadow-sm">
+          <span>⬇</span>
+          <span>Download ChapterSplitter.zip (v1.0)</span>
+        </a>
+        <a href="https://github.com/TroyRinier/ChapterSplitter"
+           target="_blank" rel="noopener"
+           class="btn-secondary w-full sm:w-auto px-5 py-3 text-sm sm:text-base inline-flex items-center justify-center gap-2">
+          <span>GitHub Repo</span>
+        </a>
+      </div>
+
+      <!-- Secondary Quick File Pills -->
+      <div class="pt-1 flex flex-wrap items-center justify-center gap-2 text-xs font-mono-code">
+        <a href="https://github.com/TroyRinier/ChapterSplitter/blob/main/README.md"
+           target="_blank" rel="noopener"
+           class="btn-secondary px-3 py-1.5">
+          README.md
+        </a>
+        <a href="https://github.com/TroyRinier/ChapterSplitter/blob/main/REQUIREMENTS.txt"
+           target="_blank" rel="noopener"
+           class="btn-secondary px-3 py-1.5">
+          REQUIREMENTS.txt
+        </a>
+        <a href="https://github.com/TroyRinier/ChapterSplitter/blob/main/LICENSE"
+           target="_blank" rel="noopener"
+           class="btn-secondary px-3 py-1.5">
+          LICENSE (GPLv3)
+        </a>
+      </div>
+    </header>
+
+    <!-- =========================================================================
+         3. APPLICATION SCREENSHOT SHOWCASE (Dedicated section below header)
+         ========================================================================= -->
+    <section aria-labelledby="screenshot-heading" class="space-y-4">
+      <h2 id="screenshot-heading" class="sr-only">Application Interface Preview</h2>
+
+      <figure class="surface-card p-3 sm:p-5 shadow-xl">
+        <!-- Real screenshot.png with automatic fallback replica if screenshot.png is not yet uploaded -->
+        <div class="overflow-hidden rounded-lg border" style="border-color: var(--border-subtle);">
+          <img id="appScreenshotImg"
+               src="screenshot.png"
+               alt="ChapterSplitter v1.0 Desktop Interface"
+               class="w-full h-auto block"
+               onerror="showFallbackPreview()" />
+
+          <!-- Fallback Desktop UI Preview (Rendered automatically if screenshot.png is missing) -->
+          <div id="fallbackPreview" class="hidden bg-[#181c24] text-[#bee1ff] font-sans text-xs select-none">
+            <!-- Top Bar -->
+            <div class="bg-[#222834] p-2.5 space-y-1.5 border-b border-[#00b4d8]">
+              <div class="flex flex-wrap items-center gap-1.5">
+                <span class="font-bold">SRC:</span>
+                <div class="flex-1 bg-[#0a0e0a] text-[#00ff66] font-mono-code px-2.5 py-1 border border-[#00b4d8] truncate">
+                  D:\Audiobooks\The_Odyssey_Unabridged.m4b
+                </div>
+                <span class="bg-[#343e52] border border-[#00b4d8] px-2.5 py-1 font-bold">LOAD FILE</span>
+                <span class="bg-[#343e52] border border-[#00b4d8] px-2.5 py-1 font-bold">LIGHT MODE</span>
+                <span class="bg-[#343e52] border border-[#00b4d8] px-2.5 py-1 font-bold">ABOUT</span>
+                <span class="bg-[#343e52] border border-[#00b4d8] px-2 py-1 font-bold">_</span>
+                <span class="bg-[#343e52] border border-[#00b4d8] px-2 py-1 font-bold">X</span>
+              </div>
+              <div class="flex flex-wrap items-center gap-1.5">
+                <span class="font-bold">OUT:</span>
+                <div class="flex-1 bg-[#0a0e0a] text-[#00ff66] font-mono-code px-2.5 py-1 border border-[#00b4d8] truncate">
+                  D:\Audiobooks\The_Odyssey_Unabridged_chapters
+                </div>
+                <span class="bg-[#343e52] border border-[#00b4d8] px-2.5 py-1 font-bold">OUT DIR</span>
+                <span class="bg-[#343e52] border border-[#00b4d8] px-2.5 py-1 font-bold">OPEN</span>
+              </div>
+            </div>
+
+            <!-- Middle Split Pane -->
+            <div class="grid grid-cols-1 md:grid-cols-12 bg-[#222834] p-2.5 gap-2.5">
+              <!-- Batch Queue Sidebar -->
+              <div class="md:col-span-4 flex flex-col justify-between bg-[#1c222c] border border-[#00b4d8] min-h-[210px]">
+                <div>
+                  <div class="bg-[#222834] px-2.5 py-1.5 font-bold border-b border-[#00b4d8]">
+                    BATCH QUEUE (Drop/Load Multi)
+                  </div>
+                  <div class="divide-y divide-[#2d3648] text-[#ebf0f8]">
+                    <div class="px-2.5 py-2 bg-[#343e52] text-[#bee1ff] font-semibold">The_Odyssey_Unabridged.m4b</div>
+                    <div class="px-2.5 py-2">Meditations_Marcus_Aurelius.m4b</div>
+                    <div class="px-2.5 py-2">Dune_Complete_Collection.m4a</div>
+                  </div>
+                </div>
+                <div class="bg-[#343e52] border-t border-[#00b4d8] py-1.5 text-center font-bold">
+                  CLEAR QUEUE
+                </div>
+              </div>
+
+              <!-- Chapters Table -->
+              <div class="md:col-span-8 flex flex-col bg-[#1c222c] border border-[#00b4d8] min-h-[210px]">
+                <div class="bg-[#222834] px-2.5 py-1.5 flex items-center gap-2 border-b border-[#00b4d8]">
+                  <span class="font-bold">CHAPTERS:</span>
+                  <span class="bg-[#343e52] border border-[#00b4d8] px-2 py-0.5 font-bold">ALL</span>
+                  <span class="bg-[#343e52] border border-[#00b4d8] px-2 py-0.5 font-bold">NONE</span>
+                </div>
+                <div class="overflow-x-auto">
+                  <table class="w-full text-left border-collapse text-[#ebf0f8]">
+                    <thead>
+                      <tr class="bg-[#343e52] text-[#bee1ff] border-b border-[#00b4d8]">
+                        <th class="px-2.5 py-1.5 border-r border-[#00b4d8] w-12">Split</th>
+                        <th class="px-2.5 py-1.5 border-r border-[#00b4d8] w-10">#</th>
+                        <th class="px-2.5 py-1.5 border-r border-[#00b4d8]">Start</th>
+                        <th class="px-2.5 py-1.5 border-r border-[#00b4d8]">End</th>
+                        <th class="px-2.5 py-1.5">Title</th>
+                      </tr>
+                    </thead>
+                    <tbody class="divide-y divide-[#2d3648] font-mono-code text-[11px]">
+                      <tr>
+                        <td class="px-2.5 py-1.5 border-r border-[#2d3648] text-center">☑</td>
+                        <td class="px-2.5 py-1.5 border-r border-[#2d3648]">1</td>
+                        <td class="px-2.5 py-1.5 border-r border-[#2d3648]">00:00:00.000</td>
+                        <td class="px-2.5 py-1.5 border-r border-[#2d3648]">00:24:18.420</td>
+                        <td class="px-2.5 py-1.5 font-sans">Book I — Athena Visits Telemachus</td>
+                      </tr>
+                      <tr>
+                        <td class="px-2.5 py-1.5 border-r border-[#2d3648] text-center">☑</td>
+                        <td class="px-2.5 py-1.5 border-r border-[#2d3648]">2</td>
+                        <td class="px-2.5 py-1.5 border-r border-[#2d3648]">00:24:18.420</td>
+                        <td class="px-2.5 py-1.5 border-r border-[#2d3648]">00:49:05.110</td>
+                        <td class="px-2.5 py-1.5 font-sans">Book II — The Assembly at Ithaca</td>
+                      </tr>
+                      <tr>
+                        <td class="px-2.5 py-1.5 border-r border-[#2d3648] text-center">☑</td>
+                        <td class="px-2.5 py-1.5 border-r border-[#2d3648]">3</td>
+                        <td class="px-2.5 py-1.5 border-r border-[#2d3648]">00:49:05.110</td>
+                        <td class="px-2.5 py-1.5 border-r border-[#2d3648]">01:17:42.890</td>
+                        <td class="px-2.5 py-1.5 font-sans">Book III — Nestor at Pylos</td>
+                      </tr>
+                    </tbody>
+                  </table>
+                </div>
+              </div>
+            </div>
+
+            <!-- Console Log -->
+            <div class="px-2.5 pb-2.5 bg-[#222834]">
+              <div class="bg-[#0a0e0a] text-[#00ff66] font-mono-code p-2.5 border border-[#00b4d8] text-[11px] leading-relaxed">
+                <div>[READY] Found 24 chapters in The_Odyssey_Unabridged.m4b.</div>
+                <div>[INFO] Multi-core worker pool initialized (16 threads available).</div>
+              </div>
+            </div>
+
+            <!-- Bottom Action Bar -->
+            <div class="bg-[#222834] px-2.5 pb-2.5 space-y-2">
+              <div class="flex flex-wrap items-center justify-between gap-2">
+                <div class="flex flex-wrap items-center gap-2">
+                  <span class="font-bold">FMT:</span>
+                  <span class="bg-[#343e52] border border-[#00b4d8] px-2 py-1">Original (Copy) ▾</span>
+                  <span class="font-bold">RATE:</span>
+                  <span class="bg-[#2a3242] text-[#7c8ca6] border border-[#2d3648] px-2 py-1">192k ▾</span>
+                  <span>☑ Extract cover.jpg</span>
+                  <span class="bg-[#343e52] border border-[#00b4d8] px-2.5 py-1 font-bold">COVER</span>
+                </div>
+                <div class="flex items-center gap-1.5">
+                  <span class="bg-[#2a3242] text-[#7c8ca6] border border-[#2d3648] px-2.5 py-1 font-bold">CANCEL</span>
+                  <span class="bg-[#343e52] border border-[#00b4d8] px-2.5 py-1 font-bold">SPLIT QUEUE</span>
+                  <span class="bg-[#343e52] border border-[#00b4d8] px-2.5 py-1 font-bold">SPLIT CHAPTERS</span>
+                </div>
+              </div>
+              <div class="bg-[#0a0e0a] text-[#00ff66] font-mono-code text-center py-1 border border-[#00b4d8]">
+                IDLE
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <figcaption class="mt-3.5 text-center text-sm" style="color: var(--text-muted);">
+          Borderless desktop workspace featuring batch queuing, inline chapter title editing, real-time progress logging, and dark/light theme persistence.
+        </figcaption>
+      </figure>
+    </section>
+
+    <!-- =========================================================================
+         4. PURPOSE & CORE FEATURES SECTION
+         ========================================================================= -->
+    <section id="features" class="space-y-8 scroll-mt-24">
+      <div class="max-w-3xl space-y-3">
+        <h2 class="text-2xl sm:text-3xl font-bold tracking-tight" style="color: var(--text-heading);">
+          Purpose &amp; Core Features
+        </h2>
+        <p class="text-base leading-relaxed" style="color: var(--text-body);">
+          Monolithic multi-hour audiobooks (<code class="inline-code">.m4b</code>, <code class="inline-code">.m4a</code>, <code class="inline-code">.mp3</code>, <code class="inline-code">.flac</code>, <code class="inline-code">.ogg</code>, <code class="inline-code">.wav</code>) can be unwieldy for speech-to-text transcription pipelines, study notes, portable MP3 players, and personal archiving. <strong>ChapterSplitter</strong> reads embedded chapter markers and slices audiobooks into cleanly numbered, individually tagged chapter tracks in seconds.
+        </p>
+      </div>
+
+      <!-- 6 Feature Cards Grid -->
+      <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5">
+        <!-- Feature 1 -->
+        <article class="surface-card surface-card-hover p-6 space-y-2.5">
+          <div class="text-xs font-mono-code font-semibold" style="color: var(--accent);">01 / PORTABLE</div>
+          <h3 class="text-lg font-semibold" style="color: var(--text-heading);">
+            Zero-Setup Self-Contained Bundle
+          </h3>
+          <p class="text-sm leading-relaxed" style="color: var(--text-body);">
+            Ships with a bundled Java 17+ runtime, <code class="inline-code">ffmpeg.exe</code>, and <code class="inline-code">ffprobe.exe</code>—extract and run <code class="inline-code">ChapterSplitter.exe</code> immediately without configuring Windows <code class="inline-code">PATH</code>.
+          </p>
+        </article>
+
+        <!-- Feature 2 -->
+        <article class="surface-card surface-card-hover p-6 space-y-2.5">
+          <div class="text-xs font-mono-code font-semibold" style="color: var(--accent);">02 / PERFORMANCE</div>
+          <h3 class="text-lg font-semibold" style="color: var(--text-heading);">
+            Multi-Threaded Input Seeking
+          </h3>
+          <p class="text-sm leading-relaxed" style="color: var(--text-body);">
+            Places <code class="inline-code">-ss</code> and <code class="inline-code">-to</code> before <code class="inline-code">-i</code> in FFmpeg and dispatches chapters across all available CPU cores for near-instant lossless stream copying.
+          </p>
+        </article>
+
+        <!-- Feature 3 -->
+        <article class="surface-card surface-card-hover p-6 space-y-2.5">
+          <div class="text-xs font-mono-code font-semibold" style="color: var(--accent);">03 / WORKFLOW</div>
+          <h3 class="text-lg font-semibold" style="color: var(--text-heading);">
+            Batch Queue &amp; Drag-and-Drop
+          </h3>
+          <p class="text-sm leading-relaxed" style="color: var(--text-body);">
+            Drop multiple audiobooks anywhere onto the window to process each book into its own dedicated <code class="inline-code">*_chapters</code> directory automatically.
+          </p>
+        </article>
+
+        <!-- Feature 4 -->
+        <article class="surface-card surface-card-hover p-6 space-y-2.5">
+          <div class="text-xs font-mono-code font-semibold" style="color: var(--accent);">04 / PRECISION</div>
+          <h3 class="text-lg font-semibold" style="color: var(--text-heading);">
+            Selective Splitting &amp; Inline Editing
+          </h3>
+          <p class="text-sm leading-relaxed" style="color: var(--text-body);">
+            Toggle individual chapter checkboxes (<code class="inline-code">ALL</code> / <code class="inline-code">NONE</code>) and double-click chapter titles directly in the table to rename them before exporting.
+          </p>
+        </article>
+
+        <!-- Feature 5 -->
+        <article class="surface-card surface-card-hover p-6 space-y-2.5">
+          <div class="text-xs font-mono-code font-semibold" style="color: var(--accent);">05 / CODECS</div>
+          <h3 class="text-lg font-semibold" style="color: var(--text-heading);">
+            Flexible Format &amp; Bitrate Control
+          </h3>
+          <p class="text-sm leading-relaxed" style="color: var(--text-body);">
+            Export via lossless <strong>Original (Copy)</strong> or transcode to <strong>M4A (AAC)</strong>, <strong>MP3</strong>, <strong>FLAC</strong>, <strong>OGG</strong>, or <strong>WAV</strong> with selectable bitrates (<code class="inline-code">128k</code>–<code class="inline-code">320k</code>).
+          </p>
+        </article>
+
+        <!-- Feature 6 -->
+        <article class="surface-card surface-card-hover p-6 space-y-2.5">
+          <div class="text-xs font-mono-code font-semibold" style="color: var(--accent);">06 / ARCHIVING</div>
+          <h3 class="text-lg font-semibold" style="color: var(--text-heading);">
+            Cover Artwork &amp; Persistent Config
+          </h3>
+          <p class="text-sm leading-relaxed" style="color: var(--text-body);">
+            Extracts embedded <code class="inline-code">cover.jpg</code> automatically or on-demand, and saves window bounds, theme, and format choices in <code class="inline-code">ChapterSplitter.ini</code>.
+          </p>
+        </article>
+      </div>
+    </section>
+
+    <!-- =========================================================================
+         5. BUNDLED TOOLS & ECOSYSTEM SECTION
+         ========================================================================= -->
+    <section id="ecosystem" class="space-y-8 scroll-mt-24">
+      <div class="max-w-3xl space-y-3">
+        <h2 class="text-2xl sm:text-3xl font-bold tracking-tight" style="color: var(--text-heading);">
+          Bundled Tools &amp; Ecosystem
+        </h2>
+        <p class="text-base leading-relaxed" style="color: var(--text-body);">
+          Everything required to inspect metadata, slice audio streams, and manage your audiobook library is included directly inside the release archive.
+        </p>
+      </div>
+
+      <div class="grid grid-cols-1 md:grid-cols-3 gap-5">
+        <!-- FFmpeg -->
+        <article class="surface-card p-6 flex flex-col justify-between space-y-4">
+          <div class="space-y-2.5">
+            <div class="flex items-center justify-between">
+              <h3 class="text-lg font-bold" style="color: var(--text-heading);">FFmpeg</h3>
+              <span class="pill-badge font-mono-code text-xs px-2.5 py-0.5">bin/ffmpeg.exe</span>
+            </div>
+            <p class="text-sm leading-relaxed" style="color: var(--text-body);">
+              Powers high-speed chapter slicing, audio transcoding (<code class="inline-code">aac</code>, <code class="inline-code">libmp3lame</code>, <code class="inline-code">flac</code>, <code class="inline-code">libvorbis</code>, <code class="inline-code">pcm_s16le</code>), clean track and title metadata tagging, and MJPEG <code class="inline-code">cover.jpg</code> extraction.
+            </p>
+          </div>
+          <div class="pt-2 border-t text-xs font-mono-code" style="border-color: var(--border-subtle); color: var(--text-muted);">
+            <a href="https://github.com/TroyRinier/ChapterSplitter/blob/main/bin/FFMPEG-LICENSE.txt"
+               target="_blank" rel="noopener" class="hover:underline" style="color: var(--accent);">
+              View FFMPEG-LICENSE.txt →
+            </a>
+          </div>
+        </article>
+
+        <!-- FFprobe -->
+        <article class="surface-card p-6 flex flex-col justify-between space-y-4">
+          <div class="space-y-2.5">
+            <div class="flex items-center justify-between">
+              <h3 class="text-lg font-bold" style="color: var(--text-heading);">FFprobe</h3>
+              <span class="pill-badge font-mono-code text-xs px-2.5 py-0.5">bin/ffprobe.exe</span>
+            </div>
+            <p class="text-sm leading-relaxed" style="color: var(--text-body);">
+              Inspects audiobook containers asynchronously in flat output format (<code class="inline-code">-print_format flat -show_chapters</code>) to extract accurate chapter <code class="inline-code">start_time</code>, <code class="inline-code">end_time</code>, and <code class="inline-code">tags.title</code> metadata prior to splitting.
+            </p>
+          </div>
+          <div class="pt-2 border-t text-xs font-mono-code" style="border-color: var(--border-subtle); color: var(--text-muted);">
+            <span>Precision: HH:MM:SS.mmm</span>
+          </div>
+        </article>
+
+        <!-- Book Lib Connect -->
+        <article class="surface-card p-6 flex flex-col justify-between space-y-4">
+          <div class="space-y-2.5">
+            <div class="flex items-center justify-between">
+              <h3 class="text-lg font-bold" style="color: var(--text-heading);">Book Lib Connect</h3>
+              <span class="pill-badge font-mono-code text-xs px-2.5 py-0.5">Bundled Tool</span>
+            </div>
+            <p class="text-sm leading-relaxed" style="color: var(--text-body);">
+              Built to complement DRM-free audiobooks exported or managed via <strong>Book Lib Connect</strong>, converting monolithic multi-hour audiobook files into neatly indexed, transcription-ready chapter folders.
+            </p>
+          </div>
+          <div class="pt-2 border-t text-xs font-mono-code" style="border-color: var(--border-subtle); color: var(--text-muted);">
+            <span>Included in ChapterSplitter.zip</span>
+          </div>
+        </article>
+      </div>
+    </section>
+
+    <!-- =========================================================================
+         6. PROJECT FILES & DOWNLOADS SECTION
+         ========================================================================= -->
+    <section id="files" class="space-y-8 scroll-mt-24">
+      <div class="max-w-3xl space-y-3">
+        <h2 class="text-2xl sm:text-3xl font-bold tracking-tight" style="color: var(--text-heading);">
+          Project Files &amp; Downloads
+        </h2>
+        <p class="text-base leading-relaxed" style="color: var(--text-body);">
+          Direct links to the portable Windows release archive, documentation, system requirements, and open-source license.
+        </p>
+      </div>
+
+      <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+        <!-- Release ZIP -->
+        <a href="https://github.com/TroyRinier/ChapterSplitter/releases/latest/download/ChapterSplitter.zip"
+           class="surface-card surface-card-hover p-5 flex items-start justify-between gap-4 group">
+          <div class="space-y-1">
+            <div class="font-mono-code font-semibold text-base group-hover:underline" style="color: var(--accent);">
+              ChapterSplitter.zip
+            </div>
+            <p class="text-sm" style="color: var(--text-body);">
+              Complete Windows 64-bit release archive (bundled JRE + FFmpeg + FFprobe + Book Lib Connect).
+            </p>
+          </div>
+          <span class="pill-badge font-mono-code text-xs px-2.5 py-1 shrink-0">Download</span>
+        </a>
+
+        <!-- README.md -->
+        <a href="https://github.com/TroyRinier/ChapterSplitter/blob/main/README.md"
+           target="_blank" rel="noopener"
+           class="surface-card surface-card-hover p-5 flex items-start justify-between gap-4 group">
+          <div class="space-y-1">
+            <div class="font-mono-code font-semibold text-base group-hover:underline" style="color: var(--accent);">
+              README.md
+            </div>
+            <p class="text-sm" style="color: var(--text-body);">
+              Comprehensive feature reference, quick start guide, keyboard shortcuts, and developer build guide.
+            </p>
+          </div>
+          <span class="btn-secondary font-mono-code text-xs px-2.5 py-1 shrink-0">Open ↗</span>
+        </a>
+
+        <!-- REQUIREMENTS.txt -->
+        <a href="https://github.com/TroyRinier/ChapterSplitter/blob/main/REQUIREMENTS.txt"
+           target="_blank" rel="noopener"
+           class="surface-card surface-card-hover p-5 flex items-start justify-between gap-4 group">
+          <div class="space-y-1">
+            <div class="font-mono-code font-semibold text-base group-hover:underline" style="color: var(--accent);">
+              REQUIREMENTS.txt
+            </div>
+            <p class="text-sm" style="color: var(--text-body);">
+              Runtime specifications, bundled binary layout, and manual compilation steps.
+            </p>
+          </div>
+          <span class="btn-secondary font-mono-code text-xs px-2.5 py-1 shrink-0">Open ↗</span>
+        </a>
+
+        <!-- LICENSE -->
+        <a href="https://github.com/TroyRinier/ChapterSplitter/blob/main/LICENSE"
+           target="_blank" rel="noopener"
+           class="surface-card surface-card-hover p-5 flex items-start justify-between gap-4 group">
+          <div class="space-y-1">
+            <div class="font-mono-code font-semibold text-base group-hover:underline" style="color: var(--accent);">
+              LICENSE
+            </div>
+            <p class="text-sm" style="color: var(--text-body);">
+              GNU General Public License v3.0 open-source terms and redistribution freedoms.
+            </p>
+          </div>
+          <span class="btn-secondary font-mono-code text-xs px-2.5 py-1 shrink-0">GPLv3 ↗</span>
+        </a>
+      </div>
+    </section>
+
+    <!-- =========================================================================
+         7. ABOUT & LEGAL USE FOOTER SECTION
+         ========================================================================= -->
+    <footer id="about" class="surface-card p-6 sm:p-8 space-y-6 scroll-mt-24">
+      <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2 pb-4 border-b"
+           style="border-color: var(--border-subtle);">
+        <h2 class="text-xl font-bold" style="color: var(--text-heading);">
+          About ChapterSplitter
+        </h2>
+        <span class="font-mono-code text-xs" style="color: var(--text-muted);">
+          v1.0 • Created 11/22/26 • Open Source
+        </span>
+      </div>
+
+      <div class="grid grid-cols-1 md:grid-cols-2 gap-6 text-sm">
+        <div class="space-y-3">
+          <div>
+            <div class="font-semibold" style="color: var(--text-heading);">Developers</div>
+            <p style="color: var(--text-body);">Troy Rinier / Gemini (v1.0 • Created 11/22/26)</p>
+          </div>
+          <div>
+            <div class="font-semibold" style="color: var(--text-heading);">Platform &amp; Runtime</div>
+            <p style="color: var(--text-body);">Windows 64-bit standalone application built with Java 17+ Swing/AWT and FFmpeg</p>
+          </div>
+          <div>
+            <div class="font-semibold" style="color: var(--text-heading);">Audiobook Workflow</div>
+            <p style="color: var(--text-body);">Tailored for transcription preparation and personal archiving of DRM-free and Book Lib Connect audiobooks</p>
+          </div>
+        </div>
+
+        <div class="p-4 rounded-lg border space-y-2"
+             style="background-color: var(--bg-card-subtle); border-color: var(--border-subtle);">
+          <div class="font-semibold flex items-center gap-2" style="color: var(--text-heading);">
+            <span>Legal &amp; Fair Use Notice</span>
+          </div>
+          <p class="leading-relaxed" style="color: var(--text-body);">
+            Released as free, open-source software under <strong>GNU GPLv3</strong>. Intended strictly for personal, non-commercial use with audiobooks and audio files you legally own or have authorization to process. Users are responsible for complying with local copyright laws and platform terms of service.
+          </p>
+        </div>
+      </div>
+
+      <div class="pt-4 border-t flex flex-col sm:flex-row items-center justify-between gap-3 text-xs"
+           style="border-color: var(--border-subtle); color: var(--text-muted);">
+        <span>ChapterSplitter v1.0 — Free &amp; Open Source Software (GNU GPLv3)</span>
+        <div class="flex items-center gap-4 font-mono-code">
+          <a href="https://github.com/TroyRinier/ChapterSplitter" target="_blank" rel="noopener" class="hover:underline">GitHub</a>
+          <a href="https://github.com/TroyRinier/ChapterSplitter/releases" target="_blank" rel="noopener" class="hover:underline">Releases</a>
+          <a href="https://github.com/TroyRinier/ChapterSplitter/blob/main/LICENSE" target="_blank" rel="noopener" class="hover:underline">GPLv3 License</a>
+        </div>
+      </div>
+    </footer>
+
+  </main>
+
+  <script>
+    function toggleTheme() {
+      const isLight = document.body.classList.toggle("light-mode");
+      document.getElementById("themeIcon").textContent = isLight ? "🌙" : "☀️";
+      document.getElementById("themeLabel").textContent = isLight ? "Dark Mode" : "Light Mode";
+    }
+
+    function showFallbackPreview() {
+      const img = document.getElementById("appScreenshotImg");
+      const fallback = document.getElementById("fallbackPreview");
+      if (img) img.classList.add("hidden");
+      if (fallback) fallback.classList.remove("hidden");
+    }
+  </script>
+</body>
+</html>
